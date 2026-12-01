@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carte Joueur Brawl Stars — Google Wallet</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+      margin: 0;
+    }
+    .card-box {
+      width: 100%;
+      max-width: 440px;
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+    h1 { margin: 0 0 8px; font-size: 1.4rem; }
+    p.sub { margin: 0 0 20px; color: #94a3b8; font-size: 0.95rem; }
+    .row { display: flex; gap: 8px; }
+    input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #fff;
+      font-size: 1rem;
+    }
+    button {
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #1d4ed8; }
+    .result {
+      margin-top: 20px;
+      padding: 16px;
+      border-radius: 12px;
+      background: #0f172a;
+      display: none;
+    }
+    .wallet-btn {
+      display: block;
+      text-align: center;
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #16a34a;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .error { color: #f87171; margin-top: 12px; font-size: 0.92rem; }
+    .qr { display: block; margin: 12px auto 0; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="card-box">
+    <h1>Carte Brawl Stars Wallet</h1>
+    <p class="sub">Entre ton tag joueur pour générer ta carte avec tes stats et ton QR code ami.</p>
+
+    <div class="row">
+      <input id="tagInput" type="text" placeholder="#2PP9G8L0" />
+      <button id="genBtn" type="button">Générer</button>
+    </div>
+    <div id="errorMsg" class="error"></div>
+
+    <div id="resultBox" class="result">
+      <strong id="playerTitle"></strong>
+      <div id="playerStats" style="margin-top:8px; color:#cbd5e1; font-size:0.95rem;"></div>
+      <a id="walletLink" class="wallet-btn" href="#" target="_blank" rel="noopener">
+        Ajouter à Google Wallet
+      </a>
+      <img id="qrImg" class="qr" width="160" height="160" alt="QR code ajout d'ami" />
+    </div>
+  </div>
+
+  <script>
+    // Remplacez par l'URL de votre serveur Flask (ex: https://mon-app.onrender.com)
+    const API_BACKEND_URL = "https://VOTRE-SERVEUR.onrender.com";
+
+    const tagInput = document.getElementById("tagInput");
+    const genBtn = document.getElementById("genBtn");
+    const errorMsg = document.getElementById("errorMsg");
+    const resultBox = document.getElementById("resultBox");
+    const playerTitle = document.getElementById("playerTitle");
+    const playerStats = document.getElementById("playerStats");
+    const walletLink = document.getElementById("walletLink");
+    const qrImg = document.getElementById("qrImg");
+
+    genBtn.addEventListener("click", async () => {
+      errorMsg.textContent = "";
+      resultBox.style.display = "none";
+      const rawTag = tagInput.value.trim();
+      if (!rawTag) {
+        errorMsg.textContent = "Merci d'entrer un tag joueur.";
+        return;
+      }
+
+      genBtn.disabled = true;
+      genBtn.textContent = "...";
+
+      try {
+        const res = await fetch(`${API_BACKEND_URL}/api/carte?tag=${encodeURIComponent(rawTag)}`);
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || "Erreur lors de la génération.");
+        }
+
+        const s = data.stats;
+        playerTitle.textContent = `${s.pseudo} (#${s.tag_propre})`;
+        playerStats.innerHTML =
+          `Trophées : ${s.trophees} (Record : ${s.record})<br>` +
+          `Club : ${s.club} • ${s.brawlers}`;
+        walletLink.href = data.save_to_wallet_url;
+        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(data.friend_invite_url)}`;
+        resultBox.style.display = "block";
+      } catch (err) {
+        errorMsg.textContent = err.message;
+      } finally {
+        genBtn.disabled = false;
+        genBtn.textContent = "Générer";
+      }
+    });
+  </script>
+</body>
+</html>
