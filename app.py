@@ -16,6 +16,7 @@ ISSUER_ID = os.environ.get("ISSUER_ID", "").strip()
 BRAWL_API_TOKEN = os.environ.get("BRAWL_API_TOKEN", "").strip()
 BRAWL_API_BASE = os.environ.get("BRAWL_API_BASE", "https://api.brawlstars.com/v1").rstrip("/")
 GOOGLE_CREDS_JSON = os.environ.get("GOOGLE_CREDS_JSON", "").strip()
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "https://arma2472.github.io/Brawl-stars-Cards/").rstrip("/")
 
 CLASS_SUFFIX = "brawl_stars_carte_v1"
 WALLET_SCOPES = ["https://www.googleapis.com/auth/wallet_object.issuer"]
@@ -123,6 +124,7 @@ def construire_generic_class(class_id: str) -> dict:
 
 
 def construire_generic_object(object_id: str, class_id: str, stats: dict, friend_url: str) -> dict:
+    refresh_url = f"{FRONTEND_URL}/?tag={urllib.parse.quote(stats['tag_propre'])}"
     return {
         "id": object_id,
         "classId": class_id,
@@ -152,7 +154,12 @@ def construire_generic_object(object_id: str, class_id: str, stats: dict, friend
                     "uri": friend_url,
                     "description": "Ajouter en ami dans Brawl Stars",
                     "id": "friend_invite_link",
-                }
+                },
+                {
+                    "uri": refresh_url,
+                    "description": "Recharger les informations sur le site",
+                    "id": "refresh_stats_link",
+                },
             ]
         },
         "barcode": {
